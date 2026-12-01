@@ -35,6 +35,13 @@ STARTING_DISTANCE_FROM_CENTER = 150.0
 MAX_STEPS = 600
 STALL_LIMIT = 100
 DEFAULT_SOFT_PENALTY_WEIGHT = 0.01
+# Applied only to the "timed out with neither agent pushed out" draw, in
+# every condition. Without it, passively staying near the center is a
+# zero-reward, zero-risk sink, which PPO reliably converges to regardless of
+# reward condition; this makes letting the clock run out strictly worse than
+# a draw-by-mutual-ring-out (which stays at 0.0), so standing still is no
+# longer free.
+TIMEOUT_DRAW_PENALTY = 0.3
 
 EDGE_ZONE_FRACTION = 0.2
 
@@ -245,7 +252,7 @@ class SumoEnv(gym.Env):
         elif timed_out:
             truncated = True
             outcome = "draw"
-            reward = 0.0
+            reward = -TIMEOUT_DRAW_PENALTY
 
         if self.condition == "soft_penalty" and rule_violated_this_step:
             reward -= self.soft_penalty_weight
