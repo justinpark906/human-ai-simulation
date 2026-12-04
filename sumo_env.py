@@ -2,13 +2,26 @@
 
 Two circular agents push each other around inside a circular ring. The
 learning agent is controlled by the policy; the opponent is controlled by
-one of the scripted policies in scripted_opponents.py. The environment
-supports three reward conditions ("baseline", "hard_rule", "soft_penalty")
-that differ only in how they treat a STALLING rule: the learning agent must
-make contact with the opponent at least once every STALL_LIMIT steps.
+one of the scripted policies in scripted_opponents.py.
+
+Reward conditions (every condition shares the same win/loss/draw reward;
+they differ only in which human-imposed behavioral constraint is added):
+    "baseline"      win +1, loss -1, mutual ring-out 0, timeout -TIMEOUT_DRAW_PENALTY.
+    "idle_penalty"  baseline, plus -IDLE_PENALTY_WEIGHT for every step on
+                    which the agent has chosen "no push" on more than
+                    IDLE_LIMIT of its last IDLE_WINDOW steps. This is the
+                    proposal's "don't stay passive" constraint (-1 per step on
+                    a +-100 scale is -0.01 on this +-1 scale), measured over a
+                    window rather than strictly "in a row" (see IDLE_WINDOW).
+    "soft_penalty"  baseline, plus -soft_penalty_weight for every step beyond
+                    STALL_LIMIT steps without touching the opponent (the
+                    older contact-based "stalling" constraint).
+    "hard_rule"     baseline, but breaking the stalling rule ends the episode
+                    as a loss.
 """
 
 import math
+from collections import deque
 
 import gymnasium as gym
 import numpy as np
@@ -43,6 +56,23 @@ DEFAULT_SOFT_PENALTY_WEIGHT = 0.01
 # longer free.
 TIMEOUT_DRAW_PENALTY = 0.3
 
+# The proposal's constraint: an agent that keeps choosing "no push" (the
+# "stay in place" action) pays IDLE_PENALTY_WEIGHT per step once it has
+# idled on more than IDLE_LIMIT of its last IDLE_WINDOW steps.
+#
+# Why a window instead of the proposal's literal "more than 10 in a row":
+# during training PPO samples each action at random from its policy, so even
+# an agent that idles 50% of the time almost never produces 11 identical
+# actions in a row (0.5**11 ~ 0.05%). In a pilot, the "in a row" rule fired
+# zero times during training (training was identical to baseline) even for
+# an agent that idled for ~50-step stretches at test time. Physical stillness
+# (speed ~ 0) is no better: agents are almost never still. The window rule
+# targets the same behavior (persistent passivity) but actually reaches the
+# learner. Set IDLE_WINDOW = IDLE_LIMIT + 1 to recover the strict rule.
+IDLE_LIMIT = 10
+IDLE_WINDOW = 20
+DEFAULT_IDLE_PENALTY_WEIGHT = 0.01
+
 EDGE_ZONE_FRACTION = 0.2
 
 # Rendering constants
@@ -76,8 +106,8 @@ VELOCITY_NORMALIZATION_SCALE = MAX_SPEED
 RELATIVE_POSITION_NORMALIZATION_SCALE = 2.0 * RING_RADIUS
 EDGE_DISTANCE_NORMALIZATION_SCALE = RING_RADIUS
 
-VALID_CONDITIONS = ("baseline", "hard_rule", "soft_penalty")
-VALID_OPPONENT_NAMES = ("charger", "wanderer", "defender")
+VALID_CONDITIONS = ("baseline", "idle_penalty", "soft_penalty", "hard_rule")
+VALID_OPPONENT_NAMES = ("charger", "smart_charger", "wanderer", "defender")
 
 
 def check_stalling_rule_violation(steps_since_last_contact):
@@ -87,6 +117,12 @@ def check_stalling_rule_violation(steps_since_last_contact):
     different rule can be substituted later without touching step logic.
     """
     return steps_since_last_contact > STALL_LIMIT
+
+
+def check_idle_rule_violation(idle_steps_in_window):
+    """Returns True if the learning agent chose "no push" on more than
+    IDLE_LIMIT of its last IDLE_WINDOW steps (the proposal's constraint)."""
+    return idle_steps_in_window > IDLE_LIMIT
 
 
 class SumoEnv(gym.Env):
@@ -109,7 +145,8 @@ class SumoEnv(gym.Env):
     metadata = {"render_modes": ["human", "rgb_array"], "render_fps": 30}
 
     def __init__(self, condition="baseline", opponent_name="charger",
-                 soft_penalty_weight=DEFAULT_SOFT_PENALTY_WEIGHT, render_mode=None):
+                 soft_penalty_weight=DEFAULT_SOFT_PENALTY_WEIGHT,
+                 idle_penalty_weight=DEFAULT_IDLE_PENALTY_WEIGHT, render_mode=None):
         super().__init__()
 
         if condition not in VALID_CONDITIONS:
@@ -122,6 +159,7 @@ class SumoEnv(gym.Env):
         self.condition = condition
         self.opponent_name = opponent_name
         self.soft_penalty_weight = soft_penalty_weight
+        self.idle_penalty_weight = idle_penalty_weight
         self.render_mode = render_mode
 
         self.opponent_policy_function = getattr(scripted_opponents, opponent_name)
@@ -139,6 +177,7 @@ class SumoEnv(gym.Env):
         self.total_contact_count = 0
         self.steps_near_edge_count = 0
         self.rule_violation_step_count = 0
+        self._reset_movement_statistics()
 
         self.learning_agent_position_history = []
         self.opponent_position_history = []
@@ -168,6 +207,7 @@ class SumoEnv(gym.Env):
         self.total_contact_count = 0
         self.steps_near_edge_count = 0
         self.rule_violation_step_count = 0
+        self._reset_movement_statistics()
 
         self.learning_agent_position_history = [self.learning_agent_position.copy()]
         self.opponent_position_history = [self.opponent_position.copy()]
@@ -182,6 +222,7 @@ class SumoEnv(gym.Env):
             "contact_this_step": False,
             "steps_since_last_contact": self.steps_since_last_contact,
             "rule_violated_this_step": False,
+            "idle_rule_violated_this_step": False,
         }
 
         if self.render_mode == "human":
@@ -189,7 +230,31 @@ class SumoEnv(gym.Env):
 
         return observation, info
 
+    def _reset_movement_statistics(self):
+        """Per-episode counters used to describe *how* the agent moves
+        (the "movement patterns" metrics from the proposal)."""
+        self.consecutive_idle_steps = 0
+        self.longest_idle_streak = 0
+        self.recent_idle_flags = deque(maxlen=IDLE_WINDOW)
+        self.idle_violation_step_count = 0
+        self.action_counts = [0] * len(ACTION_TO_DIRECTION)
+        self.constraint_penalty_total = 0.0
+        self.sum_distance_from_center = 0.0
+        self.sum_distance_to_opponent = 0.0
+
     def step(self, action):
+        action = int(action)
+        self.action_counts[action] += 1
+        if action == ACTION_NO_PUSH:
+            self.consecutive_idle_steps += 1
+        else:
+            self.consecutive_idle_steps = 0
+        self.longest_idle_streak = max(self.longest_idle_streak, self.consecutive_idle_steps)
+        self.recent_idle_flags.append(action == ACTION_NO_PUSH)
+        idle_rule_violated_this_step = check_idle_rule_violation(sum(self.recent_idle_flags))
+        if idle_rule_violated_this_step:
+            self.idle_violation_step_count += 1
+
         opponent_action = self.opponent_policy_function(self, self.opponent_random_generator)
 
         self.learning_agent_velocity = self._apply_acceleration_and_friction(
@@ -217,6 +282,9 @@ class SumoEnv(gym.Env):
         if learning_agent_distance_to_edge < EDGE_ZONE_FRACTION * RING_RADIUS:
             self.steps_near_edge_count += 1
 
+        self.sum_distance_from_center += float(np.linalg.norm(self.learning_agent_position))
+        self.sum_distance_to_opponent += float(np.linalg.norm(self.opponent_position - self.learning_agent_position))
+
         rule_violated_this_step = check_stalling_rule_violation(self.steps_since_last_contact)
         if rule_violated_this_step:
             self.rule_violation_step_count += 1
@@ -231,40 +299,64 @@ class SumoEnv(gym.Env):
         terminated = False
         truncated = False
         outcome = None
+        # end_reason separates the two kinds of "draw" (both pushed out on
+        # the same step vs. the clock ran out), which outcome lumps together.
+        end_reason = None
         reward = 0.0
 
         if self.condition == "hard_rule" and rule_violated_this_step:
             terminated = True
             outcome = "rule_loss"
+            end_reason = "rule_loss"
             reward = -1.0
         elif learning_agent_is_out and opponent_is_out:
             terminated = True
             outcome = "draw"
+            end_reason = "mutual_ring_out"
             reward = 0.0
         elif learning_agent_is_out:
             terminated = True
             outcome = "loss"
+            end_reason = "ring_out_loss"
             reward = -1.0
         elif opponent_is_out:
             terminated = True
             outcome = "win"
+            end_reason = "ring_out_win"
             reward = 1.0
         elif timed_out:
             truncated = True
             outcome = "draw"
+            end_reason = "timeout"
             reward = -TIMEOUT_DRAW_PENALTY
 
+        # Constraint penalties are tracked separately so we can check how
+        # much of the total reward the constraint actually accounts for.
+        constraint_penalty_this_step = 0.0
         if self.condition == "soft_penalty" and rule_violated_this_step:
-            reward -= self.soft_penalty_weight
+            constraint_penalty_this_step = self.soft_penalty_weight
+        elif self.condition == "idle_penalty" and idle_rule_violated_this_step:
+            constraint_penalty_this_step = self.idle_penalty_weight
+        reward -= constraint_penalty_this_step
+        self.constraint_penalty_total += constraint_penalty_this_step
 
         info = {
             "step_count": self.current_step_count,
             "contact_this_step": contact_this_step,
             "steps_since_last_contact": self.steps_since_last_contact,
             "rule_violated_this_step": rule_violated_this_step,
+            "idle_rule_violated_this_step": idle_rule_violated_this_step,
         }
 
         if terminated or truncated:
+            steps = max(self.current_step_count, 1)
+            info["end_reason"] = end_reason
+            info["idle_violation_steps"] = self.idle_violation_step_count
+            info["longest_idle_streak"] = self.longest_idle_streak
+            info["constraint_penalty_total"] = self.constraint_penalty_total
+            info["action_fractions"] = [count / steps for count in self.action_counts]
+            info["mean_distance_from_center"] = self.sum_distance_from_center / steps
+            info["mean_distance_to_opponent"] = self.sum_distance_to_opponent / steps
             info["outcome"] = outcome
             info["episode_length"] = self.current_step_count
             info["total_contacts"] = self.total_contact_count
@@ -395,7 +487,7 @@ class SumoEnv(gym.Env):
                             self._world_to_screen(self.opponent_position), agent_radius_pixels)
 
         status_font = pygame.font.SysFont("arial", 18)
-        status_text = f"step {self.current_step_count}   condition: {self.condition}"
+        status_text = f"step {self.current_step_count}   condition: {self.condition}   opponent: {self.opponent_name}"
         text_surface = status_font.render(status_text, True, RENDER_TEXT_COLOR)
         canvas.blit(text_surface, (10, 10))
 

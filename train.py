@@ -32,7 +32,7 @@ DEFAULT_ENTROPY_COEFFICIENT = 0.01
 def train_one_run(condition, seed, opponent_name=DEFAULT_OPPONENT_NAME,
                    total_timesteps=DEFAULT_TOTAL_TIMESTEPS,
                    models_dir=DEFAULT_MODELS_DIR, logs_dir=DEFAULT_LOGS_DIR,
-                   entropy_coefficient=DEFAULT_ENTROPY_COEFFICIENT):
+                   entropy_coefficient=DEFAULT_ENTROPY_COEFFICIENT, verbose=1):
     """Trains one PPO model and saves it. Returns the saved model's path.
 
     Every run uses identical PPO hyperparameters, network architecture, and
@@ -48,7 +48,7 @@ def train_one_run(condition, seed, opponent_name=DEFAULT_OPPONENT_NAME,
     environment = SumoEnv(condition=condition, opponent_name=opponent_name)
     environment = Monitor(environment, filename=os.path.join(run_logs_dir, "monitor.csv"))
 
-    model = PPO("MlpPolicy", environment, seed=seed, verbose=1, ent_coef=entropy_coefficient)
+    model = PPO("MlpPolicy", environment, seed=seed, verbose=verbose, ent_coef=entropy_coefficient)
     model.learn(total_timesteps=total_timesteps)
 
     model_path = os.path.join(models_dir, f"{run_name}.zip")
@@ -68,6 +68,7 @@ def main():
     parser.add_argument("--models-dir", default=DEFAULT_MODELS_DIR)
     parser.add_argument("--logs-dir", default=DEFAULT_LOGS_DIR)
     parser.add_argument("--ent-coef", type=float, default=DEFAULT_ENTROPY_COEFFICIENT)
+    parser.add_argument("--quiet", action="store_true", help="don't print PPO's training tables")
     args = parser.parse_args()
 
     model_path = train_one_run(
@@ -78,6 +79,7 @@ def main():
         models_dir=args.models_dir,
         logs_dir=args.logs_dir,
         entropy_coefficient=args.ent_coef,
+        verbose=0 if args.quiet else 1,
     )
     print(f"saved model to {model_path}")
 

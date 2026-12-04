@@ -1,6 +1,8 @@
 numpy
-gymnasium
+# gymnasium 1.2+ fails to import on older Python 3.10.x patch releases
+gymnasium>=1.0,<1.2
 pygame
 stable-baselines3
 imageio
 imageio-ffmpeg
+matplotlib

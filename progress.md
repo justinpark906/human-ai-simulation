@@ -2,7 +2,25 @@
 
 **Objective:** Study how reward structures and human-imposed behavioral constraints influence the strategies learned by competitive RL agents. We train a PPO agent in a 2D sumo ring against a scripted opponent under two reward conditions — `baseline` (win/loss/draw only) and `soft_penalty` (baseline plus a small penalty for going too long without touching the opponent, a "stalling" constraint) — and compare win rate, reward, episode duration, and movement patterns between the two conditions to see whether the constraint changes the strategy the agent learns.
 
-## Status as of 2026-11-30, ~6:00 PM — final 10-seed results are in
+## Status as of 2026-12-04: code updated, re-run needed
+
+**Corrections to the 11-30 conclusions below** (details in `WRITEUP_GUIDE.md` §5):
+- The stall constraint (`soft_penalty`) almost never fired: at most ~0.027 penalty per game vs ±1 for a win, most seeds 0. So the 11-30 run does not test the effect of a constraint.
+- The "2.8x more contacts" gap comes from one seed (soft_penalty seed 7). Winners-only medians are ~6.5 vs ~7.0.
+- Non-winning seeds are in a shoving stalemate (40–300 contacts/game), not passive avoidance.
+- The `models/` and `logs/` folders from that run were never committed (gitignored), so they need to be recovered from the training machine or retrained.
+
+**Code changes:**
+- New `idle_penalty` condition = the proposal's constraint: −0.01 per step while the agent chose "no push" on >10 of its last 20 steps. A pilot showed the literal "11+ in a row" rule never fires during training (sampled actions rarely repeat 11 times), so it uses a window. See `WRITEUP_GUIDE.md` §7.
+- `evaluate.py` now records movement patterns (action mix, idle streaks, distances), the constraint penalty paid, and timeout vs mutual-ring-out draws. It skips untrained models.
+- New `analyze.py`: Q0 (did the constraint apply?), Q1 (winner counts + Fisher), Q2 (movement metrics + permutation tests), and figures.
+- New `smart_charger` opponent (edge-aware) for a held-out generalization test: `python evaluate.py --opponent smart_charger`.
+- `run_experiments.py`: `--conditions`, `--jobs N` (parallel), `--skip-existing`. Default conditions are now baseline, idle_penalty, soft_penalty.
+- `requirements.txt`: gymnasium pinned below 1.2 (newer versions crash on Python 3.10.6); matplotlib added.
+
+**Next:** `caffeinate -i python run_experiments.py --jobs 3` (~2.5 h), then `python evaluate.py`, `python evaluate.py --opponent smart_charger`, `python analyze.py`, and record videos of a few winners/non-winners per condition.
+
+## Status as of 2026-11-30, ~6:00 PM (superseded in part, see above) — final 10-seed results are in
 
 All 20 models (10 seeds x 2 conditions, 2M timesteps each) are trained and evaluated (300 episodes/seed). Full numbers are in `results/summary.csv` and `results/episodes_*.csv`.
 

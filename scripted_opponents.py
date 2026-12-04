@@ -18,6 +18,10 @@ import sumo_env
 
 CHARGER_RANDOM_ACTION_PROBABILITY = 0.1
 
+# smart_charger: if it is within this fraction of the radius from the edge
+# AND moving outward, it pushes back toward the center instead of chasing.
+SMART_CHARGER_EDGE_FRACTION = 0.25
+
 WANDERER_MINIMUM_HOLD_STEPS = 15
 WANDERER_MAXIMUM_HOLD_STEPS = 60
 WANDERER_EDGE_STEER_FRACTION = 0.25
@@ -46,6 +50,23 @@ def charger(environment, random_generator):
 
     direction_toward_learning_agent = environment.learning_agent_position - environment.opponent_position
     return _direction_to_action(direction_toward_learning_agent)
+
+
+def smart_charger(environment, random_generator):
+    """Like charger, but with simple self-preservation: when it is near the
+    ring edge and drifting outward, it pushes back toward the center instead
+    of chasing. This closes the "lure it off the edge" exploit that plain
+    charger allows, so it can be used as a held-out test opponent."""
+    position = environment.opponent_position
+    velocity = environment.opponent_velocity
+    distance_from_center = np.linalg.norm(position)
+    near_edge = distance_from_center > (1.0 - SMART_CHARGER_EDGE_FRACTION) * sumo_env.RING_RADIUS
+    moving_outward = np.dot(position, velocity) > 0.0
+
+    if near_edge and moving_outward:
+        return _direction_to_action(-position)
+
+    return charger(environment, random_generator)
 
 
 def wanderer(environment, random_generator):
