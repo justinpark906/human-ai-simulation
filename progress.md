@@ -2,7 +2,30 @@
 
 **Objective:** Study how reward structures and human-imposed behavioral constraints influence the strategies learned by competitive RL agents. We train a PPO agent in a 2D sumo ring against a scripted opponent under two reward conditions — `baseline` (win/loss/draw only) and `soft_penalty` (baseline plus a small penalty for going too long without touching the opponent, a "stalling" constraint) — and compare win rate, reward, episode duration, and movement patterns between the two conditions to see whether the constraint changes the strategy the agent learns.
 
-## Status as of 2026-12-04: code updated, re-run needed
+## Status as of 2026-12-04, evening — idle_penalty run done, exploit confound found and fixed
+
+**Part 1: ran the plan from the previous entry (`run_experiments.py --jobs 9`, `evaluate.py` x2, `analyze.py`, videos).** All 10 `idle_penalty` seeds trained against `charger` (~18 min on 9 cores) and evaluated. Result: **no significant effect of either constraint**, on anything:
+- Win-discovery: baseline 6/10, idle_penalty 5/10, soft_penalty 7/10 seeds — Fisher p = 1.0 for both comparisons.
+- Every movement metric (idling, contacts, edge use, distances, episode length): permutation p ranged 0.32-0.99, nothing close to significant.
+- Checked one more angle: zero-contact ("matador exploit") wins as a share of all wins per seed — baseline 34%, idle_penalty 20%, soft_penalty 10%, looks like a trend, but per-seed variance is huge (0 to 0.85) and with only 6-8 winning seeds per condition it's not significant either (permutation p = 0.10-0.44).
+
+**Why: all three conditions' "winning" seeds are winning the same way — via the matador exploit, not real sumo — and neither constraint touches that mechanic.** Ran a held-out generalization check, `python evaluate.py --opponent smart_charger` (an edge-aware opponent that won't run itself off the ring, closing the exploit), against the `charger`-trained models: **every one of the 30 models won 0% of 300 games.** That confirms "winning" in the whole 11-30/12-04 comparison was 100% dependent on the opponent's bug, so the comparison was structurally unable to detect a constraint effect — the exploit swamps everything.
+
+**Part 2: fixed the confound by training directly against `smart_charger`.** Retrained all 30 models (`baseline`/`idle_penalty`/`soft_penalty` × 10 seeds, 2M steps) with `--opponent smart_charger`, saved to `models_vs_smart_charger/` (kept separate from `models/`, which stays the original charger-trained set), logs in `logs_vs_smart_charger/`. Evaluated the same way into `results_trained_vs_smart_charger/` (`python evaluate.py --opponent smart_charger --models-dir models_vs_smart_charger --results-dir results_trained_vs_smart_charger`), then `python analyze.py --results-dir results_trained_vs_smart_charger`.
+
+**Result — this is the real answer to the RQ:**
+- **0/30 seeds ever win** against `smart_charger` within the 2M-step budget, in any condition — almost every episode times out as a draw. So this setup still can't say anything about *whether* a constraint changes win rate (nobody wins, full stop).
+- **But with the win/loss bimodality gone, the strategy comparison (Q2) is clean, and idle_penalty shows a real, strong effect:** `idle_penalty` agents idle far less than baseline on every idling-related metric — share of steps idling 0.20 → 0.03 (**p = 0.001**), longest idle streak 30.3 → 5.5 steps (**p = 0.002**), steps over the idle limit 73.3 → 7.3 (**p < 0.001**). `soft_penalty` (which penalizes lack of contact, not idling) shows **no such effect** (p = 0.76-0.99, overlaps baseline completely) — a good specificity check that it's not "any penalty changes everything," it's specifically that the constraint suppresses the behavior it targets.
+- Secondary, not-yet-significant trend: `idle_penalty` agents also show more contacts (214 vs 140), more edge use (255 vs 139), more distance from center (206 vs 177) than baseline — consistent with "forced out of passivity into more active engagement" — but p ≈ 0.12-0.19 with n=10 seeds, so this needs more seeds to confirm, not a current finding.
+- Figures: `results_trained_vs_smart_charger/figures/` (fig1 is a flat line at 0.0 win rate for all three conditions; fig2 shows idle_penalty tightly clustered near zero on the three idling panels vs. baseline/soft_penalty scattered much higher).
+
+**Conclusion so far:** the idle_penalty constraint does influence strategy — it reliably and substantially suppresses the specific passive behavior it targets — but this experiment can't show whether that translates into winning more, because none of the three conditions ever beat `smart_charger` within budget. The original charger-based comparison (`results/`, `results_vs_smart_charger/`) is better framed as "here's the exploit-confound we found," with `results_trained_vs_smart_charger/` as the main (narrower but clean) result on the constraint's effect on strategy.
+
+**Code changes:** `run_experiments.py` and `evaluate.py` gained `--models-dir`/`--logs-dir`/`--results-dir` overrides (train.py already had them) so a differently-trained set of models doesn't collide with the default `models/`/`results/`.
+
+**Next:** decide whether to (a) write this up as-is — a clean strategy-level finding plus an honest "couldn't test win-rate because the harder opponent wins outright" limitation, (b) train longer / increase the budget against `smart_charger` to see if any condition eventually learns to win it, or (c) add more seeds to firm up the secondary (engagement) trend. No code or compute work is blocking a write-up right now.
+
+## Status as of 2026-12-04, earlier — code updated, re-run needed (superseded by above)
 
 **Corrections to the 11-30 conclusions below** (details in `WRITEUP_GUIDE.md` §5):
 - The stall constraint (`soft_penalty`) almost never fired: at most ~0.027 penalty per game vs ±1 for a win, most seeds 0. So the 11-30 run does not test the effect of a constraint.

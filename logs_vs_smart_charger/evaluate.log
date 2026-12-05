@@ -1,0 +1,104 @@
+evaluating baseline_seed0 vs smart_charger ...
+evaluating baseline_seed1 vs smart_charger ...
+evaluating baseline_seed2 vs smart_charger ...
+evaluating baseline_seed3 vs smart_charger ...
+evaluating baseline_seed4 vs smart_charger ...
+evaluating baseline_seed5 vs smart_charger ...
+evaluating baseline_seed6 vs smart_charger ...
+evaluating baseline_seed7 vs smart_charger ...
+evaluating baseline_seed8 vs smart_charger ...
+evaluating baseline_seed9 vs smart_charger ...
+--- baseline (mean +/- std across 10 seeds) ---
+  seeds that learned to win: 0/10
+  win_rate: 0.000 +/- 0.000  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00)
+  loss_rate: 0.095 +/- 0.218  (per seed: 0.01, 0.02, 0.12, 0.74, 0.00, 0.00, 0.06, 0.00, 0.00, 0.00)
+  draw_rate: 0.905 +/- 0.218  (per seed: 0.99, 0.98, 0.88, 0.26, 1.00, 1.00, 0.94, 1.00, 1.00, 1.00)
+  timeout_rate: 0.905 +/- 0.218  (per seed: 0.99, 0.98, 0.88, 0.26, 1.00, 1.00, 0.94, 1.00, 1.00, 1.00)
+  mean_reward: -0.366 +/- 0.153  (per seed: -0.30, -0.31, -0.39, -0.82, -0.30, -0.30, -0.34, -0.30, -0.30, -0.30)
+  mean_outcome_reward: -0.366 +/- 0.153  (per seed: -0.30, -0.31, -0.39, -0.82, -0.30, -0.30, -0.34, -0.30, -0.30, -0.30)
+  mean_constraint_penalty: 0.000 +/- 0.000  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00)
+  penalty_share_of_reward: 0.000 +/- 0.000  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00)
+  mean_episode_length: 561.634 +/- 85.507  (per seed: 599.06, 597.08, 538.87, 311.61, 600.00, 600.00, 569.72, 600.00, 600.00, 600.00)
+  mean_contacts: 140.454 +/- 86.151  (per seed: 262.50, 64.83, 214.38, 54.50, 118.69, 300.07, 33.72, 154.34, 106.52, 94.99)
+  mean_steps_near_edge: 139.501 +/- 131.007  (per seed: 24.32, 223.69, 163.13, 119.35, 21.32, 204.36, 456.34, 0.73, 153.21, 28.56)
+  mean_stall_violation_steps: 20.734 +/- 41.679  (per seed: 0.00, 0.27, 0.14, 57.96, 0.00, 13.63, 134.63, 0.00, 0.23, 0.47)
+  mean_idle_violation_steps: 73.309 +/- 53.417  (per seed: 98.23, 88.38, 137.37, 175.80, 44.34, 99.28, 4.33, 9.60, 48.80, 26.97)
+  mean_longest_idle_streak: 30.275 +/- 35.557  (per seed: 30.43, 15.76, 27.70, 129.22, 11.53, 51.85, 6.49, 7.62, 12.06, 10.08)
+  mean_distance_from_center: 176.552 +/- 38.925  (per seed: 144.60, 209.53, 197.76, 186.35, 125.26, 215.02, 241.29, 116.82, 177.39, 151.51)
+  mean_distance_to_opponent: 60.676 +/- 6.592  (per seed: 51.66, 65.51, 64.95, 72.97, 56.66, 53.49, 68.36, 55.71, 57.86, 59.59)
+  frac_no_push: 0.198 +/- 0.160  (per seed: 0.24, 0.19, 0.28, 0.61, 0.17, 0.22, 0.02, 0.03, 0.13, 0.09)
+  frac_up: 0.195 +/- 0.089  (per seed: 0.11, 0.14, 0.26, 0.15, 0.34, 0.05, 0.12, 0.21, 0.31, 0.25)
+  frac_down: 0.215 +/- 0.073  (per seed: 0.23, 0.08, 0.22, 0.15, 0.24, 0.28, 0.14, 0.19, 0.29, 0.33)
+  frac_left: 0.179 +/- 0.107  (per seed: 0.19, 0.31, 0.09, 0.03, 0.09, 0.15, 0.36, 0.32, 0.12, 0.13)
+  frac_right: 0.213 +/- 0.083  (per seed: 0.22, 0.28, 0.15, 0.06, 0.17, 0.30, 0.36, 0.24, 0.15, 0.19)
+
+evaluating idle_penalty_seed0 vs smart_charger ...
+evaluating idle_penalty_seed1 vs smart_charger ...
+evaluating idle_penalty_seed2 vs smart_charger ...
+evaluating idle_penalty_seed3 vs smart_charger ...
+evaluating idle_penalty_seed4 vs smart_charger ...
+evaluating idle_penalty_seed5 vs smart_charger ...
+evaluating idle_penalty_seed6 vs smart_charger ...
+evaluating idle_penalty_seed7 vs smart_charger ...
+evaluating idle_penalty_seed8 vs smart_charger ...
+evaluating idle_penalty_seed9 vs smart_charger ...
+--- idle_penalty (mean +/- std across 10 seeds) ---
+  seeds that learned to win: 0/10
+  win_rate: 0.000 +/- 0.000  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00)
+  loss_rate: 0.006 +/- 0.013  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.04, 0.01, 0.00, 0.01)
+  draw_rate: 0.994 +/- 0.013  (per seed: 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.96, 0.99, 1.00, 0.99)
+  timeout_rate: 0.994 +/- 0.013  (per seed: 1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.96, 0.99, 1.00, 0.99)
+  mean_reward: -0.377 +/- 0.087  (per seed: -0.30, -0.45, -0.30, -0.32, -0.41, -0.35, -0.57, -0.31, -0.30, -0.45)
+  mean_outcome_reward: -0.304 +/- 0.009  (per seed: -0.30, -0.30, -0.30, -0.30, -0.30, -0.30, -0.33, -0.30, -0.30, -0.31)
+  mean_constraint_penalty: 0.072 +/- 0.080  (per seed: 0.00, 0.15, 0.00, 0.02, 0.11, 0.05, 0.24, 0.00, 0.00, 0.14)
+  penalty_share_of_reward: 0.157 +/- 0.157  (per seed: 0.01, 0.34, 0.00, 0.06, 0.27, 0.15, 0.42, 0.00, 0.00, 0.32)
+  mean_episode_length: 598.070 +/- 3.580  (per seed: 600.00, 600.00, 600.00, 600.00, 600.00, 600.00, 588.59, 597.50, 600.00, 594.62)
+  mean_contacts: 214.361 +/- 136.991  (per seed: 374.43, 418.98, 135.84, 421.73, 86.61, 177.16, 211.60, 199.05, 108.40, 9.82)
+  mean_steps_near_edge: 255.086 +/- 194.112  (per seed: 452.29, 232.64, 14.15, 231.26, 109.75, 7.82, 391.80, 68.03, 501.39, 541.74)
+  mean_stall_violation_steps: 48.665 +/- 107.412  (per seed: 0.63, 0.00, 0.00, 0.00, 4.12, 0.26, 3.67, 0.36, 127.06, 350.54)
+  mean_idle_violation_steps: 7.249 +/- 8.042  (per seed: 0.31, 15.44, 0.00, 2.04, 10.96, 5.38, 23.97, 0.04, 0.00, 14.34)
+  mean_longest_idle_streak: 5.534 +/- 4.478  (per seed: 1.22, 9.10, 1.06, 2.99, 9.55, 4.12, 13.53, 2.00, 1.00, 10.78)
+  mean_distance_from_center: 206.179 +/- 38.348  (per seed: 231.01, 218.34, 172.25, 224.87, 176.13, 130.57, 229.94, 174.99, 244.31, 259.38)
+  mean_distance_to_opponent: 56.336 +/- 5.379  (per seed: 50.24, 49.37, 54.62, 50.72, 64.02, 55.91, 56.10, 55.28, 62.00, 65.09)
+  frac_no_push: 0.035 +/- 0.034  (per seed: 0.00, 0.09, 0.00, 0.01, 0.06, 0.02, 0.08, 0.01, 0.00, 0.07)
+  frac_up: 0.242 +/- 0.134  (per seed: 0.38, 0.36, 0.13, 0.05, 0.16, 0.38, 0.35, 0.39, 0.13, 0.08)
+  frac_down: 0.204 +/- 0.135  (per seed: 0.08, 0.06, 0.14, 0.39, 0.12, 0.38, 0.25, 0.41, 0.17, 0.04)
+  frac_left: 0.231 +/- 0.125  (per seed: 0.15, 0.40, 0.32, 0.12, 0.30, 0.13, 0.11, 0.05, 0.34, 0.40)
+  frac_right: 0.288 +/- 0.132  (per seed: 0.39, 0.09, 0.40, 0.43, 0.36, 0.08, 0.22, 0.14, 0.35, 0.40)
+
+evaluating soft_penalty_seed0 vs smart_charger ...
+evaluating soft_penalty_seed1 vs smart_charger ...
+evaluating soft_penalty_seed2 vs smart_charger ...
+evaluating soft_penalty_seed3 vs smart_charger ...
+evaluating soft_penalty_seed4 vs smart_charger ...
+evaluating soft_penalty_seed5 vs smart_charger ...
+evaluating soft_penalty_seed6 vs smart_charger ...
+evaluating soft_penalty_seed7 vs smart_charger ...
+evaluating soft_penalty_seed8 vs smart_charger ...
+evaluating soft_penalty_seed9 vs smart_charger ...
+--- soft_penalty (mean +/- std across 10 seeds) ---
+  seeds that learned to win: 0/10
+  win_rate: 0.000 +/- 0.000  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00)
+  loss_rate: 0.048 +/- 0.124  (per seed: 0.00, 0.00, 0.00, 0.00, 0.00, 0.42, 0.00, 0.00, 0.06, 0.00)
+  draw_rate: 0.952 +/- 0.124  (per seed: 1.00, 1.00, 1.00, 1.00, 1.00, 0.58, 1.00, 1.00, 0.94, 1.00)
+  timeout_rate: 0.952 +/- 0.124  (per seed: 1.00, 1.00, 1.00, 1.00, 1.00, 0.58, 1.00, 1.00, 0.94, 1.00)
+  mean_reward: -0.654 +/- 0.450  (per seed: -1.43, -0.30, -1.60, -0.44, -0.30, -0.59, -0.30, -0.59, -0.66, -0.32)
+  mean_outcome_reward: -0.334 +/- 0.087  (per seed: -0.30, -0.30, -0.30, -0.30, -0.30, -0.59, -0.30, -0.30, -0.34, -0.30)
+  mean_constraint_penalty: 0.320 +/- 0.463  (per seed: 1.13, 0.00, 1.30, 0.14, 0.00, 0.00, 0.00, 0.29, 0.32, 0.02)
+  penalty_share_of_reward: 0.297 +/- 0.313  (per seed: 0.79, 0.01, 0.81, 0.32, 0.00, 0.00, 0.00, 0.49, 0.48, 0.07)
+  mean_episode_length: 588.564 +/- 29.903  (per seed: 600.00, 598.45, 600.00, 600.00, 600.00, 499.35, 598.58, 600.00, 589.26, 600.00)
+  mean_contacts: 110.945 +/- 45.439  (per seed: 191.58, 179.32, 93.86, 93.29, 62.05, 97.74, 160.60, 77.50, 90.51, 63.00)
+  mean_steps_near_edge: 162.844 +/- 181.306  (per seed: 395.80, 150.54, 458.77, 442.43, 1.22, 11.65, 64.19, 17.05, 48.28, 38.49)
+  mean_stall_violation_steps: 31.993 +/- 46.289  (per seed: 112.57, 0.15, 130.16, 13.96, 0.00, 0.00, 0.00, 29.17, 31.56, 2.36)
+  mean_idle_violation_steps: 78.737 +/- 73.838  (per seed: 217.25, 100.96, 164.13, 29.14, 3.10, 115.61, 1.59, 19.44, 132.56, 3.61)
+  mean_longest_idle_streak: 30.405 +/- 31.939  (per seed: 92.14, 14.49, 86.55, 9.47, 5.71, 40.10, 2.36, 11.92, 36.86, 4.45)
+  mean_distance_from_center: 171.934 +/- 54.158  (per seed: 237.54, 194.24, 243.29, 231.03, 72.08, 107.46, 174.06, 150.88, 134.98, 173.78)
+  mean_distance_to_opponent: 57.616 +/- 2.903  (per seed: 53.92, 56.30, 55.65, 54.10, 59.02, 58.95, 55.17, 63.34, 59.59, 60.13)
+  frac_no_push: 0.175 +/- 0.144  (per seed: 0.39, 0.23, 0.35, 0.06, 0.04, 0.31, 0.01, 0.06, 0.28, 0.02)
+  frac_up: 0.218 +/- 0.108  (per seed: 0.25, 0.16, 0.04, 0.40, 0.14, 0.08, 0.34, 0.25, 0.23, 0.30)
+  frac_down: 0.195 +/- 0.093  (per seed: 0.17, 0.08, 0.05, 0.34, 0.13, 0.17, 0.24, 0.23, 0.20, 0.34)
+  frac_left: 0.211 +/- 0.085  (per seed: 0.13, 0.24, 0.27, 0.12, 0.39, 0.15, 0.29, 0.23, 0.10, 0.18)
+  frac_right: 0.201 +/- 0.092  (per seed: 0.05, 0.30, 0.29, 0.08, 0.30, 0.29, 0.11, 0.23, 0.19, 0.17)
+
+wrote per-seed summary to results_trained_vs_smart_charger/summary.csv
+next: python analyze.py --results-dir results_trained_vs_smart_charger

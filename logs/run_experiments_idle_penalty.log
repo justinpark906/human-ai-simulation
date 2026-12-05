@@ -1,0 +1,20 @@
+started idle_penalty_seed0  (9 waiting)
+started idle_penalty_seed1  (8 waiting)
+started idle_penalty_seed2  (7 waiting)
+started idle_penalty_seed3  (6 waiting)
+started idle_penalty_seed4  (5 waiting)
+started idle_penalty_seed5  (4 waiting)
+started idle_penalty_seed6  (3 waiting)
+started idle_penalty_seed7  (2 waiting)
+started idle_penalty_seed8  (1 waiting)
+finished idle_penalty_seed7 in 1056s: ok
+finished idle_penalty_seed8 in 1056s: ok
+started idle_penalty_seed9  (0 waiting)
+finished idle_penalty_seed0 in 1066s: ok
+finished idle_penalty_seed1 in 1066s: ok
+finished idle_penalty_seed3 in 1066s: ok
+finished idle_penalty_seed4 in 1066s: ok
+finished idle_penalty_seed5 in 1066s: ok
+finished idle_penalty_seed6 in 1071s: ok
+finished idle_penalty_seed2 in 1091s: ok
+finished idle_penalty_seed9 in 590s: ok

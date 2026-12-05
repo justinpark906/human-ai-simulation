@@ -155,11 +155,15 @@ def main():
     parser.add_argument("--episodes", type=int, default=DEFAULT_NUMBER_OF_EVAL_EPISODES)
     parser.add_argument("--opponent", default=DEFAULT_OPPONENT_NAME)
     parser.add_argument("--models-dir", default=DEFAULT_MODELS_DIR)
+    parser.add_argument("--results-dir", default=None,
+                         help="override the default results dir (useful when --models-dir points at "
+                              "models trained against a non-default opponent, to avoid colliding with "
+                              "a generalization-test results dir for the same opponent)")
     parser.add_argument("--conditions", nargs="+", default=list(CONDITIONS))
     parser.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
     args = parser.parse_args()
 
-    results_dir = results_dir_for(args.opponent)
+    results_dir = args.results_dir or results_dir_for(args.opponent)
     os.makedirs(results_dir, exist_ok=True)
 
     summary_rows = []

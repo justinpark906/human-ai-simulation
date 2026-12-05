@@ -18,7 +18,7 @@ import subprocess
 import sys
 import time
 
-from train import DEFAULT_MODELS_DIR, DEFAULT_OPPONENT_NAME, train_one_run
+from train import DEFAULT_LOGS_DIR, DEFAULT_MODELS_DIR, DEFAULT_OPPONENT_NAME, train_one_run
 
 # The conditions compared in the study. idle_penalty is the constraint from
 # the proposal; soft_penalty is the earlier contact-based stall constraint.
@@ -36,13 +36,16 @@ def main():
                         help="only (re)train these seeds, e.g. --seeds 3 4 5")
     parser.add_argument("--jobs", type=int, default=1, help="how many runs to train at the same time")
     parser.add_argument("--skip-existing", action="store_true",
-                        help="skip runs whose model file already exists in models/")
+                        help="skip runs whose model file already exists in models-dir")
+    parser.add_argument("--models-dir", default=DEFAULT_MODELS_DIR,
+                        help="where to save models (use a different dir to keep separate from models/, e.g. when training against a different opponent)")
+    parser.add_argument("--logs-dir", default=DEFAULT_LOGS_DIR)
     args = parser.parse_args()
 
     runs = []
     for condition in args.conditions:
         for seed in args.seeds:
-            model_path = os.path.join(DEFAULT_MODELS_DIR, f"{condition}_seed{seed}.zip")
+            model_path = os.path.join(args.models_dir, f"{condition}_seed{seed}.zip")
             if args.skip_existing and os.path.exists(model_path):
                 print(f"skipping {condition}_seed{seed} (already trained)")
                 continue
@@ -53,22 +56,24 @@ def main():
             print(f"=== training {condition}_seed{seed} ===")
             start_time = time.time()
             model_path = train_one_run(condition=condition, seed=seed, opponent_name=args.opponent,
-                                       total_timesteps=args.timesteps, verbose=0)
+                                       total_timesteps=args.timesteps, models_dir=args.models_dir,
+                                       logs_dir=args.logs_dir, verbose=0)
             print(f"=== finished {condition}_seed{seed} in {time.time() - start_time:.0f}s -> {model_path} ===")
         return
 
     # Parallel: launch each run as its own `python train.py` process.
-    os.makedirs("logs", exist_ok=True)
+    os.makedirs(args.logs_dir, exist_ok=True)
     pending = list(runs)
     running = []
     while pending or running:
         while pending and len(running) < args.jobs:
             condition, seed = pending.pop(0)
             run_name = f"{condition}_seed{seed}"
-            log_file = open(os.path.join("logs", f"{run_name}_stdout.txt"), "w")
+            log_file = open(os.path.join(args.logs_dir, f"{run_name}_stdout.txt"), "w")
             process = subprocess.Popen(
                 [sys.executable, "train.py", "--condition", condition, "--seed", str(seed),
-                 "--opponent", args.opponent, "--timesteps", str(args.timesteps), "--quiet"],
+                 "--opponent", args.opponent, "--timesteps", str(args.timesteps),
+                 "--models-dir", args.models_dir, "--logs-dir", args.logs_dir, "--quiet"],
                 stdout=log_file, stderr=subprocess.STDOUT,
             )
             running.append((process, run_name, time.time(), log_file))
@@ -77,7 +82,7 @@ def main():
             process, run_name, start_time, log_file = entry
             if process.poll() is not None:
                 log_file.close()
-                status = "ok" if process.returncode == 0 else f"FAILED (see logs/{run_name}_stdout.txt)"
+                status = "ok" if process.returncode == 0 else f"FAILED (see {args.logs_dir}/{run_name}_stdout.txt)"
                 print(f"finished {run_name} in {time.time() - start_time:.0f}s: {status}")
                 running.remove(entry)
         time.sleep(5)

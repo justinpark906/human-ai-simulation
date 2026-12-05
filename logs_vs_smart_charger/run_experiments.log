@@ -1,0 +1,60 @@
+started baseline_seed0  (29 waiting)
+started baseline_seed1  (28 waiting)
+started baseline_seed2  (27 waiting)
+started baseline_seed3  (26 waiting)
+started baseline_seed4  (25 waiting)
+started baseline_seed5  (24 waiting)
+started baseline_seed6  (23 waiting)
+started baseline_seed7  (22 waiting)
+started baseline_seed8  (21 waiting)
+finished baseline_seed2 in 1066s: ok
+started baseline_seed9  (20 waiting)
+finished baseline_seed1 in 1071s: ok
+finished baseline_seed4 in 1071s: ok
+finished baseline_seed6 in 1071s: ok
+finished baseline_seed7 in 1071s: ok
+started idle_penalty_seed0  (19 waiting)
+started idle_penalty_seed1  (18 waiting)
+started idle_penalty_seed2  (17 waiting)
+started idle_penalty_seed3  (16 waiting)
+finished baseline_seed5 in 1076s: ok
+started idle_penalty_seed4  (15 waiting)
+finished baseline_seed3 in 1081s: ok
+started idle_penalty_seed5  (14 waiting)
+finished baseline_seed0 in 1091s: ok
+started idle_penalty_seed6  (13 waiting)
+finished baseline_seed8 in 1141s: ok
+started idle_penalty_seed7  (12 waiting)
+finished idle_penalty_seed3 in 1772s: ok
+finished idle_penalty_seed4 in 1767s: ok
+started idle_penalty_seed8  (11 waiting)
+started idle_penalty_seed9  (10 waiting)
+finished baseline_seed9 in 1782s: ok
+finished idle_penalty_seed5 in 1767s: ok
+started soft_penalty_seed0  (9 waiting)
+started soft_penalty_seed1  (8 waiting)
+finished idle_penalty_seed1 in 1782s: ok
+finished idle_penalty_seed2 in 1782s: ok
+finished idle_penalty_seed6 in 1762s: ok
+started soft_penalty_seed2  (7 waiting)
+started soft_penalty_seed3  (6 waiting)
+started soft_penalty_seed4  (5 waiting)
+finished idle_penalty_seed0 in 1792s: ok
+started soft_penalty_seed5  (4 waiting)
+finished idle_penalty_seed7 in 1767s: ok
+started soft_penalty_seed6  (3 waiting)
+finished soft_penalty_seed0 in 1196s: ok
+started soft_penalty_seed7  (2 waiting)
+finished idle_penalty_seed9 in 1206s: ok
+started soft_penalty_seed8  (1 waiting)
+finished idle_penalty_seed8 in 1211s: ok
+finished soft_penalty_seed3 in 1201s: ok
+started soft_penalty_seed9  (0 waiting)
+finished soft_penalty_seed4 in 1206s: ok
+finished soft_penalty_seed5 in 1196s: ok
+finished soft_penalty_seed1 in 1216s: ok
+finished soft_penalty_seed2 in 1221s: ok
+finished soft_penalty_seed6 in 1186s: ok
+finished soft_penalty_seed7 in 686s: ok
+finished soft_penalty_seed8 in 681s: ok
+finished soft_penalty_seed9 in 676s: ok
