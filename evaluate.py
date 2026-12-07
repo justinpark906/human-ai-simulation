@@ -41,6 +41,7 @@ EPISODE_RECORD_FIELDS = [
     "constraint_penalty", "episode_length", "total_contacts", "steps_near_edge",
     "stall_violation_steps", "idle_violation_steps", "longest_idle_streak",
     "mean_distance_from_center", "mean_distance_to_opponent",
+    "opponent_crossed_edge_during_collision", "steps_since_last_contact_at_end",
 ] + [f"frac_{name}" for name in ACTION_NAMES]
 
 
@@ -71,6 +72,8 @@ def evaluate_model(model_path, condition, opponent_name, number_of_episodes, bas
             "episode_index": episode_index,
             "outcome": info["outcome"],
             "end_reason": info["end_reason"],
+            "opponent_crossed_edge_during_collision": int(info["opponent_crossed_edge_during_collision"]),
+            "steps_since_last_contact_at_end": info["steps_since_last_contact_at_end"],
             "episode_reward": episode_reward,
             # The win/loss/draw part of the reward only, with the constraint
             # penalty added back. Comparable across conditions.
@@ -114,6 +117,14 @@ def summarize_episode_records(episode_records):
     summary = {
         "strategy": "winner" if win_rate > WINNER_THRESHOLD else "non_winner",
         "win_rate": win_rate,
+        # Both rates use all episodes as the denominator, just like win_rate.
+        "zero_contact_win_rate": sum(
+            r["outcome"] == "win" and r["total_contacts"] == 0 for r in episode_records
+        ) / number_of_episodes,
+        "collision_crossing_win_rate": sum(
+            r["outcome"] == "win" and r["opponent_crossed_edge_during_collision"]
+            for r in episode_records
+        ) / number_of_episodes,
         "loss_rate": outcomes.count("loss") / number_of_episodes,
         "draw_rate": outcomes.count("draw") / number_of_episodes,
         "timeout_rate": end_reasons.count("timeout") / number_of_episodes,

@@ -203,7 +203,7 @@ def strip_plot(axis, rows, conditions, column):
     axis.set_xlim(-0.6, len(conditions) - 0.4)
 
 
-def save_figures(rows, results_dir):
+def save_figures(rows, results_dir, logs_dir=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -267,24 +267,25 @@ def save_figures(rows, results_dir):
         plt.close(figure)
 
     # Figure 4: learning curves from training logs, if they exist.
-    monitor_files = sorted(glob.glob(os.path.join("logs", "*", "monitor.csv")))
+    monitor_files = sorted(glob.glob(os.path.join(logs_dir, "*", "monitor.csv"))) if logs_dir else []
+    evaluated_runs = {f'{row["condition"]}_seed{int(row["seed"])}' for row in rows}
+    window = 200
     if monitor_files:
         figure, axis = plt.subplots(figsize=(7, 4))
         plotted_labels = set()
         for path in monitor_files:
             run_name = os.path.basename(os.path.dirname(path))
             condition = run_name.rsplit("_seed", 1)[0]
-            if condition not in conditions:
+            if run_name not in evaluated_runs:
                 continue
             with open(path) as handle:
                 handle.readline()  # SB3 writes a JSON comment line first
                 episodes = list(csv.DictReader(handle))
-            if len(episodes) < 50:
+            if len(episodes) < window:
                 continue
             rewards = np.array([float(e["r"]) for e in episodes])
             lengths = np.array([float(e["l"]) for e in episodes])
             timesteps = np.cumsum(lengths)
-            window = 200
             smoothed = np.convolve(rewards, np.ones(window) / window, mode="valid")
             label = condition if condition not in plotted_labels else None
             plotted_labels.add(condition)
@@ -304,13 +305,17 @@ def save_figures(rows, results_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results-dir", default="results")
+    parser.add_argument("--logs-dir", help="training logs for the learning curves")
     parser.add_argument("--no-figures", action="store_true")
     args = parser.parse_args()
 
     rows = load_summary(args.results_dir)
     print_report(rows)
     if not args.no_figures:
-        save_figures(rows, args.results_dir)
+        logs_dir = args.logs_dir
+        if logs_dir is None and os.path.normpath(args.results_dir) == "results":
+            logs_dir = "logs"
+        save_figures(rows, args.results_dir, logs_dir)
 
 
 if __name__ == "__main__":

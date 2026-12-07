@@ -239,6 +239,7 @@ class SumoEnv(gym.Env):
         self.idle_violation_step_count = 0
         self.action_counts = [0] * len(ACTION_TO_DIRECTION)
         self.constraint_penalty_total = 0.0
+        self.constraint_penalty_step_count = 0
         self.sum_distance_from_center = 0.0
         self.sum_distance_to_opponent = 0.0
 
@@ -267,6 +268,9 @@ class SumoEnv(gym.Env):
         self.learning_agent_position = self.learning_agent_position + self.learning_agent_velocity
         self.opponent_position = self.opponent_position + self.opponent_velocity
 
+        # Collision separation can move a center across the ring boundary.
+        # Capture the opponent's position before that correction.
+        opponent_position_before_collision = self.opponent_position
         contact_this_step = self._resolve_collision()
         if contact_this_step:
             self.total_contact_count += 1
@@ -339,6 +343,7 @@ class SumoEnv(gym.Env):
             constraint_penalty_this_step = self.idle_penalty_weight
         reward -= constraint_penalty_this_step
         self.constraint_penalty_total += constraint_penalty_this_step
+        self.constraint_penalty_step_count += int(constraint_penalty_this_step != 0.0)
 
         info = {
             "step_count": self.current_step_count,
@@ -351,9 +356,17 @@ class SumoEnv(gym.Env):
         if terminated or truncated:
             steps = max(self.current_step_count, 1)
             info["end_reason"] = end_reason
+            info["opponent_crossed_edge_during_collision"] = (
+                bool(opponent_is_out and contact_this_step
+                     and np.linalg.norm(opponent_position_before_collision) <= RING_RADIUS)
+            )
+            info["steps_since_last_contact_at_end"] = (
+                self.steps_since_last_contact if self.total_contact_count else None
+            )
             info["idle_violation_steps"] = self.idle_violation_step_count
             info["longest_idle_streak"] = self.longest_idle_streak
             info["constraint_penalty_total"] = self.constraint_penalty_total
+            info["constraint_penalty_steps"] = self.constraint_penalty_step_count
             info["action_fractions"] = [count / steps for count in self.action_counts]
             info["mean_distance_from_center"] = self.sum_distance_from_center / steps
             info["mean_distance_to_opponent"] = self.sum_distance_to_opponent / steps

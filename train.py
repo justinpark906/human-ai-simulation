@@ -5,7 +5,8 @@ Usage (single run):
     python train.py --condition soft_penalty --seed 0 --timesteps 300000
 
 See run_experiments.py to train every condition/seed combination used in
-the actual comparison.
+the actual comparison. Each run logs reward and constraint exposure per
+completed training episode in its monitor.csv.
 """
 
 import argparse
@@ -46,7 +47,16 @@ def train_one_run(condition, seed, opponent_name=DEFAULT_OPPONENT_NAME,
     os.makedirs(run_logs_dir, exist_ok=True)
 
     environment = SumoEnv(condition=condition, opponent_name=opponent_name)
-    environment = Monitor(environment, filename=os.path.join(run_logs_dir, "monitor.csv"))
+    environment = Monitor(
+        environment,
+        filename=os.path.join(run_logs_dir, "monitor.csv"),
+        info_keywords=(
+            "rule_violation_steps",
+            "idle_violation_steps",
+            "constraint_penalty_steps",
+            "constraint_penalty_total",
+        ),
+    )
 
     model = PPO("MlpPolicy", environment, seed=seed, verbose=verbose, ent_coef=entropy_coefficient)
     model.learn(total_timesteps=total_timesteps)
