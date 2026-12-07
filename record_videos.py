@@ -23,7 +23,6 @@ def record_video_for_run(run_name, condition, opponent_name, models_dir, seed):
     model = PPO.load(model_path)
 
     environment = SumoEnv(condition=condition, opponent_name=opponent_name, render_mode="rgb_array")
-    environment.reset(seed=seed)
 
     def policy_function(observation):
         action, _ = model.predict(observation, deterministic=True)
@@ -31,7 +30,7 @@ def record_video_for_run(run_name, condition, opponent_name, models_dir, seed):
 
     os.makedirs(VIDEOS_DIR, exist_ok=True)
     video_path = os.path.join(VIDEOS_DIR, f"trained_{run_name}.mp4")
-    info = sumo_env.run_episode_and_save_video(environment, policy_function, video_path)
+    info = sumo_env.run_episode_and_save_video(environment, policy_function, video_path, seed=seed)
     environment.close()
 
     return video_path, info
@@ -52,7 +51,8 @@ def main():
             run_name, condition, args.opponent, args.models_dir, args.seed
         )
         print(f"{run_name}: saved {video_path}  outcome={info.get('outcome')}  "
-              f"length={info.get('episode_length')}  contacts={info.get('total_contacts')}")
+              f"length={info.get('episode_length')}  contacts={info.get('total_contacts')}  "
+              f"collision_crossing_win={info.get('opponent_crossed_edge_during_collision')}")
 
 
 if __name__ == "__main__":

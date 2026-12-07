@@ -529,7 +529,7 @@ class SumoEnv(gym.Env):
             self.pygame_window_surface = None
 
 
-def run_episode_and_save_video(environment, policy_function, output_file_path, maximum_steps=MAX_STEPS):
+def run_episode_and_save_video(environment, policy_function, output_file_path, maximum_steps=MAX_STEPS, seed=None):
     """Runs one episode with the given policy function and saves it as an mp4.
 
     policy_function takes the observation and returns a Discrete(5) action.
@@ -538,7 +538,7 @@ def run_episode_and_save_video(environment, policy_function, output_file_path, m
     import imageio
 
     video_frames = []
-    observation, info = environment.reset()
+    observation, info = environment.reset(seed=seed)
     video_frames.append(environment.render())
 
     for _ in range(maximum_steps):
