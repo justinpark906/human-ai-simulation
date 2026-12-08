@@ -84,6 +84,10 @@ RENDER_LEARNING_AGENT_COLOR = (200, 30, 30)
 RENDER_OPPONENT_COLOR = (30, 60, 200)
 RENDER_TRAIL_LENGTH = 25
 RENDER_TEXT_COLOR = (20, 20, 20)
+RENDER_OUT_MARK_COLOR = (20, 20, 20)
+# Contact is a single simulation step; hold the on-screen flash for a few
+# frames so it is actually visible at 30fps instead of a 1-frame flicker.
+CONTACT_INDICATOR_HOLD_STEPS = 5
 
 # Action space: no push, up, down, left, right
 ACTION_NO_PUSH = 0
@@ -177,6 +181,8 @@ class SumoEnv(gym.Env):
         self.total_contact_count = 0
         self.steps_near_edge_count = 0
         self.rule_violation_step_count = 0
+        self.contact_indicator_remaining_steps = 0
+        self.last_outcome = None
         self._reset_movement_statistics()
 
         self.learning_agent_position_history = []
@@ -207,6 +213,8 @@ class SumoEnv(gym.Env):
         self.total_contact_count = 0
         self.steps_near_edge_count = 0
         self.rule_violation_step_count = 0
+        self.contact_indicator_remaining_steps = 0
+        self.last_outcome = None
         self._reset_movement_statistics()
 
         self.learning_agent_position_history = [self.learning_agent_position.copy()]
@@ -275,8 +283,10 @@ class SumoEnv(gym.Env):
         if contact_this_step:
             self.total_contact_count += 1
             self.steps_since_last_contact = 0
+            self.contact_indicator_remaining_steps = CONTACT_INDICATOR_HOLD_STEPS
         else:
             self.steps_since_last_contact += 1
+            self.contact_indicator_remaining_steps = max(0, self.contact_indicator_remaining_steps - 1)
 
         self.current_step_count += 1
 
@@ -333,6 +343,8 @@ class SumoEnv(gym.Env):
             outcome = "draw"
             end_reason = "timeout"
             reward = -TIMEOUT_DRAW_PENALTY
+
+        self.last_outcome = outcome
 
         # Constraint penalties are tracked separately so we can check how
         # much of the total reward the constraint actually accounts for.
@@ -459,6 +471,40 @@ class SumoEnv(gym.Env):
         screen_y = RENDER_WINDOW_SIZE / 2.0 - world_position[1] * pixels_per_unit
         return int(screen_x), int(screen_y)
 
+    def _draw_out_mark(self, canvas, screen_position, agent_radius_pixels):
+        """Draws an X over an agent that has crossed the ring boundary."""
+        half_length = int(agent_radius_pixels * 0.9)
+        for sign in (1, -1):
+            pygame.draw.line(
+                canvas, RENDER_OUT_MARK_COLOR,
+                (screen_position[0] - half_length, screen_position[1] - sign * half_length),
+                (screen_position[0] + half_length, screen_position[1] + sign * half_length),
+                width=4,
+            )
+
+    def _draw_outcome_banner(self, canvas):
+        """Draws a centered banner once the episode has ended, naming the
+        winner (in that agent's color) or STALEMATE for a draw."""
+        banner_by_outcome = {
+            "win": ("RED WINS", RENDER_LEARNING_AGENT_COLOR),
+            "loss": ("BLUE WINS", RENDER_OPPONENT_COLOR),
+            "rule_loss": ("RED LOSES (RULE VIOLATION)", RENDER_LEARNING_AGENT_COLOR),
+            "draw": ("STALEMATE", RENDER_TEXT_COLOR),
+        }
+        banner_text, banner_color = banner_by_outcome.get(
+            self.last_outcome, (self.last_outcome.upper(), RENDER_TEXT_COLOR)
+        )
+        banner_font = pygame.font.SysFont("arial", 40, bold=True)
+        text_surface = banner_font.render(banner_text, True, banner_color)
+        text_rect = text_surface.get_rect(center=(RENDER_WINDOW_SIZE // 2, 60))
+
+        background_rect = text_rect.inflate(40, 20)
+        background_surface = pygame.Surface(background_rect.size, pygame.SRCALPHA)
+        background_surface.fill((255, 255, 255, 235))
+        canvas.blit(background_surface, background_rect.topleft)
+        pygame.draw.rect(canvas, banner_color, background_rect, width=3)
+        canvas.blit(text_surface, text_rect)
+
     def _render_frame(self):
         if self.pygame_window_surface is None:
             pygame.init()
@@ -494,15 +540,25 @@ class SumoEnv(gym.Env):
                 pygame.draw.circle(canvas, faded_color, self._world_to_screen(trail_position), 3)
 
         agent_radius_pixels = int(AGENT_RADIUS * pixels_per_unit)
-        pygame.draw.circle(canvas, RENDER_LEARNING_AGENT_COLOR,
-                            self._world_to_screen(self.learning_agent_position), agent_radius_pixels)
-        pygame.draw.circle(canvas, RENDER_OPPONENT_COLOR,
-                            self._world_to_screen(self.opponent_position), agent_radius_pixels)
+        agent_color_pairs = [
+            (self.learning_agent_position, RENDER_LEARNING_AGENT_COLOR),
+            (self.opponent_position, RENDER_OPPONENT_COLOR),
+        ]
+        for position, color in agent_color_pairs:
+            screen_position = self._world_to_screen(position)
+            pygame.draw.circle(canvas, color, screen_position, agent_radius_pixels)
+            if np.linalg.norm(position) > RING_RADIUS:
+                self._draw_out_mark(canvas, screen_position, agent_radius_pixels)
 
         status_font = pygame.font.SysFont("arial", 18)
         status_text = f"step {self.current_step_count}   condition: {self.condition}   opponent: {self.opponent_name}"
+        if self.contact_indicator_remaining_steps > 0:
+            status_text += "   CONTACT"
         text_surface = status_font.render(status_text, True, RENDER_TEXT_COLOR)
         canvas.blit(text_surface, (10, 10))
+
+        if self.last_outcome is not None:
+            self._draw_outcome_banner(canvas)
 
         if self.render_mode == "human":
             self.pygame_window_surface.blit(canvas, (0, 0))
@@ -546,6 +602,10 @@ def run_episode_and_save_video(environment, policy_function, output_file_path, m
         observation, reward, terminated, truncated, info = environment.step(action)
         video_frames.append(environment.render())
         if terminated or truncated:
+            # Hold the final frame so the outcome banner is actually
+            # readable instead of flashing for a single 1/30s frame.
+            final_frame_hold_steps = int(1.5 * environment.metadata["render_fps"])
+            video_frames.extend([video_frames[-1]] * final_frame_hold_steps)
             break
 
     imageio.mimsave(output_file_path, video_frames, fps=environment.metadata["render_fps"])

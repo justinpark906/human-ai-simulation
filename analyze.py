@@ -299,6 +299,35 @@ def save_figures(rows, results_dir, logs_dir=None):
             figure.savefig(os.path.join(figures_dir, "fig4_learning_curves.png"), dpi=160)
         plt.close(figure)
 
+    # Figure 5: among seeds that ever won, how much of that winning was the
+    # zero-contact exploit vs. a genuine contact-driven win. Only meaningful
+    # where some seeds actually win and the exploit-classification columns
+    # exist (added by the experiment-instrumentation branch).
+    seeds_with_wins = [r for r in rows if r["win_rate"] > 0]
+    if seeds_with_wins and "zero_contact_win_rate" in columns:
+        figure, axis = plt.subplots(figsize=(6, 4))
+        rng = np.random.default_rng(0)
+        for index, condition in enumerate(conditions):
+            color = CONDITION_COLORS.get(condition, FALLBACK_COLOR)
+            seeds = [r for r in seeds_with_wins if r["condition"] == condition]
+            exploit_shares = [r["zero_contact_win_rate"] / r["win_rate"] for r in seeds]
+            for value in exploit_shares:
+                x = index + rng.uniform(-0.12, 0.12)
+                axis.scatter(x, value, s=46, zorder=3, linewidths=1.6,
+                             facecolors=color, edgecolors=color)
+            if exploit_shares:
+                axis.hlines(np.mean(exploit_shares), index - 0.25, index + 0.25,
+                            color=TEXT_PRIMARY, linewidth=1.5, zorder=4)
+        axis.set_xticks(range(len(conditions)))
+        axis.set_xticklabels(conditions)
+        axis.set_xlim(-0.6, len(conditions) - 0.4)
+        axis.set_ylim(-0.05, 1.05)
+        style_axis(axis, "Share of wins that are the zero-contact exploit\n"
+                         "(seeds that won at least once; line = mean)", "exploit share of wins")
+        figure.tight_layout()
+        figure.savefig(os.path.join(figures_dir, "fig5_win_mechanism.png"), dpi=160)
+        plt.close(figure)
+
     print(f"figures saved to {figures_dir}/")
 
 
